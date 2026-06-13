@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% block title %}Bulk Upload{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1 class="page-title">Bulk Upload</h1>
+    <p class="page-sub">Process CSV or Excel files — thousands of records at once</p>
+  </div>
+  <a href="{{ url_for('records.list_records') }}" class="btn-ghost"><i class="bi bi-arrow-left"></i> Back</a>
+</div>
+
+<div class="content">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="alert-custom alert-{{ cat }}"><i class="bi bi-info-circle"></i> {{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:900px">
+
+    <div class="panel">
+      <div class="panel-header">
+        <h3 class="panel-title"><i class="bi bi-cloud-upload me-2" style="color:var(--accent)"></i>Upload File</h3>
+      </div>
+      <div class="panel-body">
+        <form method="POST" enctype="multipart/form-data">
+          <label class="upload-zone" for="fileInput">
+            <div class="upload-icon"><i class="bi bi-file-earmark-spreadsheet"></i></div>
+            <div style="font-size:14px;font-weight:600;margin-bottom:4px">Click to select a file</div>
+            <div style="font-size:12px;color:var(--text-muted)">CSV or Excel (.xlsx) · Max 10MB</div>
+            <div id="fileName" style="font-size:12px;color:var(--accent);margin-top:8px"></div>
+          </label>
+          <input type="file" id="fileInput" name="file" accept=".csv,.xlsx,.xls" style="display:none" onchange="document.getElementById('fileName').textContent = this.files[0]?.name || ''">
+          <button type="submit" class="btn-primary-custom" style="width:100%;margin-top:16px">
+            <i class="bi bi-upload me-2"></i>Process File
+          </button>
+        </form>
+
+        <div style="margin-top:20px;padding:14px;background:var(--bg-elevated);border-radius:8px;font-size:12.5px;color:var(--text-muted);line-height:1.7">
+          <strong style="color:var(--text-primary);display:block;margin-bottom:6px">Required columns:</strong>
+          <code style="color:var(--accent)">name</code>, <code style="color:var(--accent)">email</code>, <code style="color:var(--accent)">phone</code>
+          <br>Optional: <code style="color:var(--text-muted)">address</code>, <code style="color:var(--text-muted)">category</code>
+        </div>
+      </div>
+    </div>
+
+    {% if summary %}
+    <div class="panel">
+      <div class="panel-header">
+        <h3 class="panel-title"><i class="bi bi-clipboard-data me-2" style="color:#2ecc71"></i>Processing Summary</h3>
+      </div>
+      <div class="panel-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+
+          <div style="background:var(--bg-elevated);border-radius:8px;padding:14px;text-align:center">
+            <div style="font-size:24px;font-weight:800;color:var(--text-primary)">{{ summary.total }}</div>
+            <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-muted)">Total</div>
+          </div>
+          <div style="background:rgba(46,204,113,0.08);border:1px solid rgba(46,204,113,0.2);border-radius:8px;padding:14px;text-align:center">
+            <div style="font-size:24px;font-weight:800;color:#2ecc71">{{ summary.inserted }}</div>
+            <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-muted)">Inserted</div>
+          </div>
+          <div style="background:rgba(231,76,60,0.08);border:1px solid rgba(231,76,60,0.2);border-radius:8px;padding:14px;text-align:center">
+            <div style="font-size:24px;font-weight:800;color:#e74c3c">{{ summary.exact_duplicates }}</div>
+            <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-muted)">Exact Dups</div>
+          </div>
+          <div style="background:rgba(243,156,18,0.08);border:1px solid rgba(243,156,18,0.2);border-radius:8px;padding:14px;text-align:center">
+            <div style="font-size:24px;font-weight:800;color:#f39c12">{{ summary.near_duplicates }}</div>
+            <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-muted)">Near Dups</div>
+          </div>
+          <div style="background:rgba(79,142,247,0.08);border:1px solid rgba(79,142,247,0.2);border-radius:8px;padding:14px;text-align:center">
+            <div style="font-size:24px;font-weight:800;color:#4f8ef7">{{ summary.false_positives }}</div>
+            <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-muted)">False Pos</div>
+          </div>
+          <div style="background:rgba(149,165,166,0.08);border:1px solid rgba(149,165,166,0.2);border-radius:8px;padding:14px;text-align:center">
+            <div style="font-size:24px;font-weight:800;color:#95a5a6">{{ summary.invalid }}</div>
+            <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-muted)">Invalid</div>
+          </div>
+        </div>
+
+        {% if summary.errors %}
+        <div style="background:rgba(231,76,60,0.06);border:1px solid rgba(231,76,60,0.2);border-radius:8px;padding:12px;max-height:180px;overflow-y:auto">
+          <div style="font-size:11px;font-weight:700;color:#e74c3c;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Validation Errors</div>
+          {% for err in summary.errors %}
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px">
+              Row {{ err.row }}: {{ err.errors | join(', ') }}
+            </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <canvas id="summaryChart" style="margin-top:16px;max-height:160px"></canvas>
+      </div>
+    </div>
+    {% else %}
+    <div class="panel">
+      <div class="panel-header"><h3 class="panel-title">Template Download</h3></div>
+      <div class="panel-body" style="font-size:13.5px;color:var(--text-muted)">
+        <p>Your file should follow this structure:</p>
+        <div style="background:var(--bg-elevated);border-radius:8px;padding:12px;font-family:monospace;font-size:12px;overflow-x:auto;white-space:nowrap">
+          name,email,phone,address,category<br>
+          Harini Raj,harini@example.com,9876543210,Chennai,customer<br>
+          Ravi Kumar,ravi@example.com,8765432109,Mumbai,employee
+        </div>
+        <p style="margin-top:12px;font-size:12px">Records are validated, deduplicated, and classified automatically.</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if summary %}
+<script>
+new Chart(document.getElementById('summaryChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Inserted', 'Exact Dup', 'Near Dup', 'False Pos', 'Invalid'],
+    datasets: [{
+      data: [{{ summary.inserted }}, {{ summary.exact_duplicates }}, {{ summary.near_duplicates }}, {{ summary.false_positives }}, {{ summary.invalid }}],
+      backgroundColor: ['rgba(46,204,113,0.7)','rgba(231,76,60,0.7)','rgba(243,156,18,0.7)','rgba(79,142,247,0.7)','rgba(149,165,166,0.7)'],
+      borderRadius: 5,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#252836' }, ticks: { color: '#7a8399' } },
+      y: { grid: { color: '#252836' }, ticks: { color: '#7a8399', stepSize: 1 }, beginAtZero: true }
+    }
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

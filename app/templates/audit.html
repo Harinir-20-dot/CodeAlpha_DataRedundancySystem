@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}Audit Logs{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1 class="page-title">Audit Logs</h1>
+    <p class="page-sub">Full system activity trail</p>
+  </div>
+</div>
+
+<div class="content">
+  <div class="panel">
+    <div class="panel-header">
+      <h3 class="panel-title"><i class="bi bi-journal-text me-2" style="color:var(--accent)"></i>Activity Log</h3>
+      <span style="font-size:12px;color:var(--text-muted)">{{ pagination.total }} events</span>
+    </div>
+
+    <div style="overflow-x:auto">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>User</th>
+            <th>Action</th>
+            <th>Entity</th>
+            <th>Entity ID</th>
+            <th>Details</th>
+            <th>IP Address</th>
+            <th>Timestamp</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+          <tr>
+            <td class="mono" style="color:var(--text-muted)">{{ log.id }}</td>
+            <td style="font-size:12.5px">{{ log.user.username if log.user else '—' }}</td>
+            <td>
+              <span class="tag
+                {% if log.action in ['INSERT', 'REGISTER'] %}badge-unique
+                {% elif log.action == 'DELETE' %}badge-duplicate
+                {% elif log.action in ['UPDATE', 'BULK_UPLOAD'] %}badge-near
+                {% else %}badge-false{% endif %}">
+                {{ log.action }}
+              </span>
+            </td>
+            <td style="font-size:12px;color:var(--text-muted)">{{ log.entity }}</td>
+            <td style="font-size:12px;font-family:monospace">{{ log.entity_id or '—' }}</td>
+            <td style="font-size:12px;color:var(--text-muted);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ log.details or '—' }}</td>
+            <td class="mono" style="font-size:11.5px">{{ log.ip_address or '—' }}</td>
+            <td style="font-size:12px;color:var(--text-muted)">{{ log.timestamp.strftime('%b %d %Y, %H:%M:%S') }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:40px">No audit events yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if pagination.pages > 1 %}
+    <div style="padding:16px 20px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border)">
+      <span style="font-size:12px;color:var(--text-muted)">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+      <div class="pagination-wrap">
+        {% if pagination.has_prev %}
+          <a href="{{ url_for('records.audit_log', page=pagination.prev_num) }}" class="page-btn">← Prev</a>
+        {% endif %}
+        {% for p in pagination.iter_pages() %}
+          {% if p %}
+            <a href="{{ url_for('records.audit_log', page=p) }}" class="page-btn {% if p == pagination.page %}active{% endif %}">{{ p }}</a>
+          {% endif %}
+        {% endfor %}
+        {% if pagination.has_next %}
+          <a href="{{ url_for('records.audit_log', page=pagination.next_num) }}" class="page-btn">Next →</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Duplicate Report{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1 class="page-title">Duplicate Report</h1>
+    <p class="page-sub">All blocked and flagged insertion attempts</p>
+  </div>
+</div>
+
+<div class="content">
+  <div class="panel">
+    <div class="panel-header">
+      <h3 class="panel-title"><i class="bi bi-copy me-2" style="color:var(--accent)"></i>Duplicate Log</h3>
+      <span style="font-size:12px;color:var(--text-muted)">{{ pagination.total }} entries</span>
+    </div>
+
+    <div style="overflow-x:auto">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Name Attempted</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Classification</th>
+            <th>Confidence</th>
+            <th>Reason</th>
+            <th>Matched ID</th>
+            <th>When</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+          <tr>
+            <td class="mono" style="color:var(--text-muted)">{{ log.id }}</td>
+            <td style="font-weight:600">{{ log.attempted_name }}</td>
+            <td style="font-size:12.5px;color:var(--text-muted)">{{ log.attempted_email }}</td>
+            <td class="mono">{{ log.attempted_phone }}</td>
+            <td>
+              {% set cls = log.classification %}
+              <span class="tag
+                {% if 'Unique' in cls %}badge-unique
+                {% elif 'Exact' in cls %}badge-duplicate
+                {% elif 'Near' in cls %}badge-near
+                {% elif 'False' in cls %}badge-false
+                {% else %}badge-invalid{% endif %}">
+                {{ cls }}
+              </span>
+            </td>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px">
+                <div style="width:50px;height:4px;background:var(--border);border-radius:4px;overflow:hidden">
+                  <div style="height:100%;border-radius:4px;width:{{ log.confidence }}%;background:
+                    {% if log.confidence >= 95 %}#e74c3c
+                    {% elif log.confidence >= 80 %}#f39c12
+                    {% else %}#2ecc71{% endif %}"></div>
+                </div>
+                <span style="font-size:12px;font-family:monospace">{{ '%.0f'|format(log.confidence) }}%</span>
+              </div>
+            </td>
+            <td style="font-size:12px;color:var(--text-muted);max-width:200px">{{ log.reason }}</td>
+            <td style="font-size:12px">
+              {% if log.original_record_id %}
+                <a href="{{ url_for('records.edit', rid=log.original_record_id) }}" style="color:var(--accent)">#{{ log.original_record_id }}</a>
+              {% else %}—{% endif %}
+            </td>
+            <td style="font-size:12px;color:var(--text-muted)">{{ log.attempted_at.strftime('%b %d, %H:%M') }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:40px">No duplicate attempts yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if pagination.pages > 1 %}
+    <div style="padding:16px 20px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border)">
+      <span style="font-size:12px;color:var(--text-muted)">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+      <div class="pagination-wrap">
+        {% if pagination.has_prev %}
+          <a href="{{ url_for('records.duplicates', page=pagination.prev_num) }}" class="page-btn">← Prev</a>
+        {% endif %}
+        {% for p in pagination.iter_pages() %}
+          {% if p %}
+            <a href="{{ url_for('records.duplicates', page=p) }}" class="page-btn {% if p == pagination.page %}active{% endif %}">{{ p }}</a>
+          {% endif %}
+        {% endfor %}
+        {% if pagination.has_next %}
+          <a href="{{ url_for('records.duplicates', page=pagination.next_num) }}" class="page-btn">Next →</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

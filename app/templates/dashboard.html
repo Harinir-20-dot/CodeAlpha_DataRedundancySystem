@@ -1,0 +1,213 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-sub">Data integrity overview</p>
+  </div>
+  <a href="{{ url_for('records.add') }}" class="btn-primary-custom" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">
+    <i class="bi bi-plus"></i> Add Record
+  </a>
+</div>
+
+<div class="content">
+
+  {# Flash messages #}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="alert-custom alert-{{ cat }}"><i class="bi bi-info-circle"></i> {{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  {# Stats row #}
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px">
+
+    <div class="card-stat">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div class="stat-label">Total Records</div>
+          <div class="stat-value" style="color:var(--accent)">{{ total }}</div>
+          <div class="stat-sub">All time entries</div>
+        </div>
+        <div class="stat-icon" style="background:rgba(79,142,247,0.12);color:var(--accent)">
+          <i class="bi bi-database"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-stat">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div class="stat-label">Unique</div>
+          <div class="stat-value" style="color:#2ecc71">{{ unique }}</div>
+          <div class="stat-sub">Verified & stored</div>
+        </div>
+        <div class="stat-icon" style="background:rgba(46,204,113,0.12);color:#2ecc71">
+          <i class="bi bi-check-circle"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-stat">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div class="stat-label">Exact Duplicates</div>
+          <div class="stat-value" style="color:#e74c3c">{{ exact_dups }}</div>
+          <div class="stat-sub">Blocked attempts</div>
+        </div>
+        <div class="stat-icon" style="background:rgba(231,76,60,0.12);color:#e74c3c">
+          <i class="bi bi-x-circle"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-stat">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div class="stat-label">Near Duplicates</div>
+          <div class="stat-value" style="color:#f39c12">{{ near_dups }}</div>
+          <div class="stat-sub">Fuzzy matches</div>
+        </div>
+        <div class="stat-icon" style="background:rgba(243,156,18,0.12);color:#f39c12">
+          <i class="bi bi-exclamation-circle"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-stat">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div class="stat-label">False Positives</div>
+          <div class="stat-value" style="color:#4f8ef7">{{ false_pos }}</div>
+          <div class="stat-sub">Flagged for review</div>
+        </div>
+        <div class="stat-icon" style="background:rgba(79,142,247,0.12);color:#4f8ef7">
+          <i class="bi bi-flag"></i>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  {# Charts row #}
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:24px">
+
+    <div class="panel" style="grid-column:span 2">
+      <div class="panel-header">
+        <h3 class="panel-title"><i class="bi bi-bar-chart me-2" style="color:var(--accent)"></i>Records Added (Last 7 Days)</h3>
+      </div>
+      <div class="panel-body">
+        <canvas id="lineChart"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h3 class="panel-title"><i class="bi bi-pie-chart me-2" style="color:var(--accent-2)"></i>Classification Mix</h3>
+      </div>
+      <div class="panel-body">
+        <canvas id="pieChart"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  {# Recent Activity #}
+  <div class="panel">
+    <div class="panel-header">
+      <h3 class="panel-title"><i class="bi bi-clock-history me-2" style="color:var(--accent)"></i>Recent Activity</h3>
+      {% if user.role == 'admin' %}
+      <a href="{{ url_for('records.audit_log') }}" class="btn-ghost" style="font-size:12px;padding:5px 12px">View all</a>
+      {% endif %}
+    </div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Action</th>
+          <th>Entity</th>
+          <th>Details</th>
+          <th>IP</th>
+          <th>Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in recent %}
+        <tr>
+          <td>
+            <span class="tag {% if log.action == 'INSERT' %}badge-unique{% elif log.action == 'DELETE' %}badge-duplicate{% elif log.action == 'LOGIN' %}badge-false{% else %}badge-near{% endif %}">
+              {{ log.action }}
+            </span>
+          </td>
+          <td style="color:var(--text-muted);font-size:12px">{{ log.entity }}</td>
+          <td style="font-size:12px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ log.details or '—' }}</td>
+          <td class="mono">{{ log.ip_address or '—' }}</td>
+          <td style="color:var(--text-muted);font-size:12px">{{ log.timestamp.strftime('%b %d, %H:%M') }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px">No activity yet</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const chartDefaults = {
+  color: '#7a8399',
+  font: { family: 'Inter, sans-serif', size: 11 }
+};
+Chart.defaults.color = chartDefaults.color;
+Chart.defaults.font = chartDefaults.font;
+
+// Line chart
+new Chart(document.getElementById('lineChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ chart_labels | safe }},
+    datasets: [{
+      label: 'Records',
+      data: {{ chart_counts | safe }},
+      backgroundColor: 'rgba(79,142,247,0.25)',
+      borderColor: '#4f8ef7',
+      borderWidth: 2,
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#252836' }, ticks: { color: '#7a8399' } },
+      y: { grid: { color: '#252836' }, ticks: { color: '#7a8399', stepSize: 1 }, beginAtZero: true }
+    }
+  }
+});
+
+// Pie chart
+const total = {{ unique }} + {{ exact_dups }} + {{ near_dups }} + {{ false_pos }};
+new Chart(document.getElementById('pieChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Unique', 'Exact Dup', 'Near Dup', 'False Pos'],
+    datasets: [{
+      data: [{{ unique }}, {{ exact_dups }}, {{ near_dups }}, {{ false_pos }}],
+      backgroundColor: ['rgba(46,204,113,0.8)', 'rgba(231,76,60,0.8)', 'rgba(243,156,18,0.8)', 'rgba(79,142,247,0.8)'],
+      borderColor: '#13161e',
+      borderWidth: 3,
+    }]
+  },
+  options: {
+    responsive: true,
+    cutout: '65%',
+    plugins: {
+      legend: { position: 'bottom', labels: { padding: 12, boxWidth: 10, font: { size: 11 } } }
+    }
+  }
+});
+</script>
+{% endblock %}

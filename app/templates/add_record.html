@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% block title %}Add Record{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1 class="page-title">Add Record</h1>
+    <p class="page-sub">Validate, classify, and store a new entry</p>
+  </div>
+  <a href="{{ url_for('records.list_records') }}" class="btn-ghost"><i class="bi bi-arrow-left"></i> Back</a>
+</div>
+
+<div class="content">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="alert-custom alert-{{ cat }}"><i class="bi bi-info-circle"></i> {{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:900px">
+
+    <div class="panel">
+      <div class="panel-header">
+        <h3 class="panel-title"><i class="bi bi-person-plus me-2" style="color:var(--accent)"></i>Record Details</h3>
+      </div>
+      <div class="panel-body">
+        <form method="POST">
+          <div style="margin-bottom:16px">
+            <label class="form-label">Full Name *</label>
+            <input type="text" name="name" class="form-control" placeholder="e.g. Harini Rajesh" value="{{ form.get('name', '') }}" required>
+          </div>
+          <div style="margin-bottom:16px">
+            <label class="form-label">Email Address *</label>
+            <input type="email" name="email" class="form-control" placeholder="email@example.com" value="{{ form.get('email', '') }}" required>
+          </div>
+          <div style="margin-bottom:16px">
+            <label class="form-label">Phone Number *</label>
+            <input type="text" name="phone" class="form-control" placeholder="+91 9876543210" value="{{ form.get('phone', '') }}" required>
+          </div>
+          <div style="margin-bottom:16px">
+            <label class="form-label">Address</label>
+            <input type="text" name="address" class="form-control" placeholder="Optional" value="{{ form.get('address', '') }}">
+          </div>
+          <div style="margin-bottom:20px">
+            <label class="form-label">Category</label>
+            <select name="category" class="form-control form-select">
+              <option value="general">General</option>
+              <option value="customer">Customer</option>
+              <option value="employee">Employee</option>
+              <option value="vendor">Vendor</option>
+            </select>
+          </div>
+          <button type="submit" class="btn-primary-custom" style="width:100%">
+            <i class="bi bi-shield-check me-2"></i>Validate & Submit
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <div class="panel-header">
+          <h3 class="panel-title"><i class="bi bi-cpu me-2" style="color:var(--accent-2)"></i>Classification Result</h3>
+        </div>
+        <div class="panel-body">
+          {% if result %}
+            {% set cls = result.classification %}
+            {% if 'Unique' in cls %}
+              <div class="result-box result-unique">
+            {% elif 'Exact' in cls %}
+              <div class="result-box result-duplicate">
+            {% elif 'Near' in cls %}
+              <div class="result-box result-near">
+            {% else %}
+              <div class="result-box result-false">
+            {% endif %}
+              <div class="result-label">Classification</div>
+              <div class="result-classification
+                {% if 'Unique' in cls %}
+                  " style="color:#2ecc71">
+                {% elif 'Exact' in cls %}
+                  " style="color:#e74c3c">
+                {% elif 'Near' in cls %}
+                  " style="color:#f39c12">
+                {% else %}
+                  " style="color:#4f8ef7">
+                {% endif %}
+                {{ cls }}
+              </div>
+              <div class="result-reason">{{ result.reason }}</div>
+              <div class="confidence-bar">
+                <div class="confidence-fill"
+                  style="width:{{ result.confidence }}%;background:
+                  {% if 'Unique' in cls %}#2ecc71
+                  {% elif 'Exact' in cls %}#e74c3c
+                  {% elif 'Near' in cls %}#f39c12
+                  {% else %}#4f8ef7{% endif %}"></div>
+              </div>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:6px">
+                Confidence: <strong style="color:var(--text-primary)">{{ '%.1f'|format(result.confidence) }}%</strong>
+              </div>
+            </div>
+          {% else %}
+            <div style="text-align:center;padding:30px 0;color:var(--text-muted)">
+              <i class="bi bi-shield" style="font-size:40px;opacity:0.3;display:block;margin-bottom:12px"></i>
+              <div style="font-size:13px">Submit a record to see<br>its classification result</div>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:16px">
+        <div class="panel-header">
+          <h3 class="panel-title"><i class="bi bi-info-circle me-2" style="color:var(--accent)"></i>How it Works</h3>
+        </div>
+        <div class="panel-body" style="font-size:13px;color:var(--text-muted);line-height:1.7">
+          <div style="margin-bottom:10px">
+            <span class="tag badge-unique" style="margin-right:6px">Unique</span>
+            No match found — record is stored safely.
+          </div>
+          <div style="margin-bottom:10px">
+            <span class="tag badge-duplicate" style="margin-right:6px">Exact Duplicate</span>
+            SHA-256 fingerprint or email already exists.
+          </div>
+          <div style="margin-bottom:10px">
+            <span class="tag badge-near" style="margin-right:6px">Near Duplicate</span>
+            95–100% fuzzy similarity detected.
+          </div>
+          <div>
+            <span class="tag badge-false" style="margin-right:6px">False Positive</span>
+            80–94% similarity — inserted with a flag.
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

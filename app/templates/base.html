@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}DataGuard{% endblock %} · Redundancy Engine</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #0d0f14;
+      --bg-card: #13161e;
+      --bg-elevated: #1a1e2a;
+      --border: #252836;
+      --accent: #4f8ef7;
+      --accent-2: #7c5cbf;
+      --success: #2ecc71;
+      --warning: #f39c12;
+      --danger: #e74c3c;
+      --text-primary: #e8ecf4;
+      --text-muted: #7a8399;
+      --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 240px;
+      height: 100vh;
+      position: fixed;
+      top: 0; left: 0;
+      background: var(--bg-card);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 100;
+    }
+
+    .sidebar-brand {
+      padding: 24px 20px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      margin-bottom: 10px;
+    }
+
+    .brand-name {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--text-primary);
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-muted);
+    }
+
+    .sidebar-nav { padding: 16px 12px; flex: 1; }
+
+    .nav-section-label {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 1.8px;
+      color: var(--text-muted);
+      padding: 8px 8px 4px;
+      margin-top: 8px;
+    }
+
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: all 0.15s;
+      margin-bottom: 2px;
+    }
+
+    .sidebar-link:hover { background: var(--bg-elevated); color: var(--text-primary); }
+    .sidebar-link.active { background: rgba(79,142,247,0.15); color: var(--accent); }
+    .sidebar-link i { font-size: 15px; width: 18px; text-align: center; }
+
+    .sidebar-footer {
+      padding: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .user-badge {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px;
+      background: var(--bg-elevated);
+      border-radius: 8px;
+    }
+
+    .user-avatar {
+      width: 30px; height: 30px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700;
+    }
+
+    .user-name { font-size: 12.5px; font-weight: 600; }
+    .user-role { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; }
+
+    /* ── Main content ── */
+    .main { margin-left: 240px; min-height: 100vh; }
+
+    .topbar {
+      padding: 16px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg-base);
+      position: sticky; top: 0; z-index: 50;
+    }
+
+    .page-title { font-size: 18px; font-weight: 700; margin: 0; }
+    .page-sub { font-size: 12px; color: var(--text-muted); margin: 0; }
+
+    .content { padding: 28px; }
+
+    /* ── Cards ── */
+    .card-stat {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text-muted); margin-bottom: 8px; }
+    .stat-value { font-size: 32px; font-weight: 800; line-height: 1; font-family: var(--font-mono); }
+    .stat-sub { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+
+    .stat-icon {
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+
+    /* ── Tables ── */
+    .data-table { width: 100%; border-collapse: collapse; }
+
+    .data-table th {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      color: var(--text-muted);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-weight: 600;
+    }
+
+    .data-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(37,40,54,0.6);
+      font-size: 13.5px;
+    }
+
+    .data-table tbody tr:hover { background: rgba(26,30,42,0.6); }
+
+    .data-table .mono { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); }
+
+    /* ── Badges ── */
+    .badge-unique { background: rgba(46,204,113,0.15); color: #2ecc71; border: 1px solid rgba(46,204,113,0.3); }
+    .badge-duplicate { background: rgba(231,76,60,0.15); color: #e74c3c; border: 1px solid rgba(231,76,60,0.3); }
+    .badge-near { background: rgba(243,156,18,0.15); color: #f39c12; border: 1px solid rgba(243,156,18,0.3); }
+    .badge-false { background: rgba(79,142,247,0.15); color: #4f8ef7; border: 1px solid rgba(79,142,247,0.3); }
+    .badge-invalid { background: rgba(149,165,166,0.15); color: #95a5a6; border: 1px solid rgba(149,165,166,0.3); }
+
+    .tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    /* ── Panel card ── */
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .panel-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+
+    .panel-title { font-size: 13.5px; font-weight: 700; margin: 0; }
+    .panel-body { padding: 20px; }
+
+    /* ── Forms ── */
+    .form-label { font-size: 11.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+
+    .form-control, .form-select {
+      background: var(--bg-elevated) !important;
+      border: 1px solid var(--border) !important;
+      color: var(--text-primary) !important;
+      border-radius: 8px !important;
+      font-size: 13.5px !important;
+      padding: 10px 12px !important;
+      transition: border-color 0.15s;
+    }
+
+    .form-control:focus, .form-select:focus {
+      border-color: var(--accent) !important;
+      box-shadow: 0 0 0 3px rgba(79,142,247,0.12) !important;
+      outline: none;
+    }
+
+    .form-control::placeholder { color: var(--text-muted) !important; }
+
+    .btn-primary-custom {
+      background: var(--accent);
+      border: none;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .btn-primary-custom:hover { opacity: 0.85; }
+
+    .btn-ghost {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: background 0.15s;
+    }
+
+    .btn-ghost:hover { background: var(--border); color: var(--text-primary); }
+
+    .btn-danger-ghost {
+      background: rgba(231,76,60,0.1);
+      border: 1px solid rgba(231,76,60,0.3);
+      color: #e74c3c;
+    }
+
+    /* ── Classification result box ── */
+    .result-box {
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-top: 16px;
+      border: 1px solid;
+    }
+
+    .result-unique { background: rgba(46,204,113,0.07); border-color: rgba(46,204,113,0.3); }
+    .result-duplicate { background: rgba(231,76,60,0.07); border-color: rgba(231,76,60,0.3); }
+    .result-near { background: rgba(243,156,18,0.07); border-color: rgba(243,156,18,0.3); }
+    .result-false { background: rgba(79,142,247,0.07); border-color: rgba(79,142,247,0.3); }
+
+    .result-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); }
+    .result-classification { font-size: 20px; font-weight: 800; margin: 4px 0; }
+    .result-reason { font-size: 13px; color: var(--text-muted); }
+    .confidence-bar { height: 4px; background: var(--border); border-radius: 4px; margin-top: 12px; overflow: hidden; }
+    .confidence-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+
+    /* ── Alerts ── */
+    .alert-custom {
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      margin-bottom: 16px;
+      display: flex; align-items: flex-start; gap: 10px;
+    }
+
+    .alert-danger { background: rgba(231,76,60,0.12); border: 1px solid rgba(231,76,60,0.3); color: #e74c3c; }
+    .alert-success { background: rgba(46,204,113,0.12); border: 1px solid rgba(46,204,113,0.3); color: #2ecc71; }
+    .alert-warning { background: rgba(243,156,18,0.12); border: 1px solid rgba(243,156,18,0.3); color: #f39c12; }
+    .alert-info { background: rgba(79,142,247,0.12); border: 1px solid rgba(79,142,247,0.3); color: #4f8ef7; }
+
+    /* ── Pagination ── */
+    .pagination-wrap { display: flex; gap: 4px; align-items: center; }
+    .page-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 13px;
+      text-decoration: none;
+      transition: all 0.15s;
+    }
+    .page-btn:hover { background: var(--border); color: var(--text-primary); }
+    .page-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* ── Upload zone ── */
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .upload-zone:hover { border-color: var(--accent); }
+    .upload-icon { font-size: 40px; color: var(--text-muted); margin-bottom: 12px; }
+
+    canvas { max-height: 220px !important; }
+
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); }
+      .main { margin-left: 0; }
+    }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% if user is defined and user %}
+<div class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">🛡️</div>
+    <div class="brand-name">DataGuard</div>
+    <div class="brand-sub">Redundancy Engine</div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="{{ url_for('dashboard.index') }}" class="sidebar-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+      <i class="bi bi-grid-3x3-gap"></i> Dashboard
+    </a>
+
+    <div class="nav-section-label">Records</div>
+    <a href="{{ url_for('records.list_records') }}" class="sidebar-link {% if request.endpoint == 'records.list_records' %}active{% endif %}">
+      <i class="bi bi-table"></i> All Records
+    </a>
+    <a href="{{ url_for('records.add') }}" class="sidebar-link {% if request.endpoint == 'records.add' %}active{% endif %}">
+      <i class="bi bi-plus-circle"></i> Add Record
+    </a>
+    <a href="{{ url_for('records.bulk_upload') }}" class="sidebar-link {% if request.endpoint == 'records.bulk_upload' %}active{% endif %}">
+      <i class="bi bi-upload"></i> Bulk Upload
+    </a>
+
+    <div class="nav-section-label">Analysis</div>
+    <a href="{{ url_for('records.duplicates') }}" class="sidebar-link {% if request.endpoint == 'records.duplicates' %}active{% endif %}">
+      <i class="bi bi-copy"></i> Duplicate Report
+    </a>
+    {% if user.role == 'admin' %}
+    <a href="{{ url_for('records.audit_log') }}" class="sidebar-link {% if request.endpoint == 'records.audit_log' %}active{% endif %}">
+      <i class="bi bi-journal-text"></i> Audit Logs
+    </a>
+    {% endif %}
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-badge">
+      <div class="user-avatar">{{ user.username[0].upper() }}</div>
+      <div>
+        <div class="user-name">{{ user.username }}</div>
+        <div class="user-role">{{ user.role }}</div>
+      </div>
+    </div>
+    <a href="{{ url_for('auth.logout') }}" class="sidebar-link mt-2" style="color:var(--danger)">
+      <i class="bi bi-box-arrow-left"></i> Logout
+    </a>
+  </div>
+</div>
+{% endif %}
+
+<div class="main">
+  {% block content %}{% endblock %}
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
